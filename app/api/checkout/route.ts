@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import Stripe from "stripe";
-import { supabase } from "@/lib/supabase";
-import { prezzoEffettivo } from "@/types/product";
+import { sql } from "@/lib/db";
+import { prezzoEffettivo, type Product } from "@/types/product";
 import { costoSpedizione } from "@/lib/spedizione";
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, {
@@ -19,12 +19,13 @@ export async function POST(req: Request) {
 
     // Prezzi e nomi letti dal database, mai dal browser: il client manda solo id e quantità.
     const ids = (richiesti as ArticoloRichiesto[]).map((item) => String(item.id));
-    const { data: prodotti, error } = await supabase
-      .from("prodotti")
-      .select("*") // "*": funziona anche prima che esista la colonna prezzo_offerta
-      .in("id", ids)
-      .eq("attivo", true);
-    if (error) throw new Error(error.message);
+    const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    if (!ids.every((id) => uuid.test(id))) {
+      return NextResponse.json({ error: "Prodotto non disponibile" }, { status: 400 });
+    }
+    const prodotti = await sql<Product[]>`
+      select * from prodotti where id = any(${ids}::uuid[]) and attivo = true
+    `;
 
     const items = (richiesti as ArticoloRichiesto[]).map((item) => {
       const prodotto = prodotti?.find((p) => p.id === String(item.id));

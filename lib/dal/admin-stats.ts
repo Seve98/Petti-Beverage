@@ -1,60 +1,40 @@
+import "server-only";
 import { ShoppingCart, Euro, Package, Users } from "lucide-react";
-import { supabaseAdmin } from "@/lib/supabase"; // USA IL CLIENT ADMIN!
+import { sql } from "@/lib/db";
 
 export async function getAdminStats() {
-  // Eseguiamo le chiamate in parallelo con supabaseAdmin per scavalcare le RLS
-  if (!supabaseAdmin) {
-    throw new Error(
-      "Servizio Admin non disponibile: verifica le chiavi nel file .env",
-    );
-  }
-  const [ordersRes, productsRes, revenueRes] = await Promise.all([
-    // Conta tutti gli ordini nella tabella "orders"
-    supabaseAdmin.from("orders").select("id", { count: "exact", head: true }),
-
-    // Conta i prodotti attivi
-    supabaseAdmin
-      .from("prodotti")
-      .select("id", { count: "exact", head: true })
-      .eq("attivo", true),
-
-    // Prende i totali e le email per fatturato e numero clienti
-    supabaseAdmin.from("orders").select("total_amount, customer_email"),
+  const [[ordini], [prodotti]] = await Promise.all([
+    sql<{ totale: number; fatturato: number; clienti: number }[]>`
+      select count(*)::int                          as totale,
+             coalesce(sum(total_amount), 0)::float8  as fatturato,
+             count(distinct customer_email)::int     as clienti
+      from orders
+    `,
+    sql<{ attivi: number }[]>`select count(*)::int as attivi from prodotti where attivo = true`,
   ]);
-
-  // Calcolo fatturato totale
-  const totalRevenue =
-    revenueRes.data?.reduce(
-      (acc, curr) => acc + Number(curr.total_amount),
-      0,
-    ) || 0;
-
-  // Calcolo clienti unici basato sull'email
-  const uniqueCustomers = new Set(revenueRes.data?.map((o) => o.customer_email))
-    .size;
 
   return [
     {
       label: "Ordini Totali",
-      value: ordersRes.count?.toString() || "0",
+      value: String(ordini.totale),
       icon: ShoppingCart,
       color: "text-blue-400",
     },
     {
       label: "Entrate Totali",
-      value: `€${totalRevenue.toLocaleString("it-IT", { minimumFractionDigits: 2 })}`,
+      value: `€${ordini.fatturato.toLocaleString("it-IT", { minimumFractionDigits: 2 })}`,
       icon: Euro,
       color: "text-gold",
     },
     {
       label: "Prodotti Attivi",
-      value: productsRes.count?.toString() || "0",
+      value: String(prodotti.attivi),
       icon: Package,
       color: "text-purple-400",
     },
     {
       label: "Clienti Unici",
-      value: uniqueCustomers.toString(),
+      value: String(ordini.clienti),
       icon: Users,
       color: "text-orange-400",
     },

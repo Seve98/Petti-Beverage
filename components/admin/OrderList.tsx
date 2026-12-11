@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { OrderRow } from "./OrderRow";
-import { supabase } from "@/lib/supabase";
+import { aggiornaStatoOrdine } from "@/app/action/orders-action";
 
 export default function OrdersList({
   initialOrders,
@@ -17,13 +17,10 @@ export default function OrdersList({
       const targetOrder = orders.find((o) => o.id === orderId);
       if (!targetOrder) return;
 
-      // 1. Aggiorna Supabase
-      const { error } = await supabase
-        .from("orders")
-        .update({ status: newStatus })
-        .eq("id", orderId);
+      // 1. Aggiorna il database
+      const { error } = await aggiornaStatoOrdine(orderId, newStatus);
 
-      if (error) throw error;
+      if (error) throw new Error(error);
 
       // 2. Aggiorna lo stato locale per riflettere il cambio nel menu a tendina
       setOrders((prev) =>

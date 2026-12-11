@@ -43,3 +43,6 @@ next-env.d.ts
 # strumenti locali (screenshot Playwright, note di design)
 /.playwright-mcp/
 /.impeccable/
+
+# foto caricate dall'admin in sviluppo (in produzione stanno in UPLOAD_DIR)
+/public/uploads/

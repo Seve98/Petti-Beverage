@@ -1,14 +1,9 @@
 export const dynamic = "force-dynamic";
 
-import { createClient } from "@supabase/supabase-js";
 import { stripe } from "@/lib/stripe";
 import { headers } from "next/headers";
 import { NextResponse } from "next/server";
-
-const supabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.SUPABASE_SERVICE_ROLE_KEY!,
-);
+import { sql } from "@/lib/db";
 
 // Funzione per inviare la notifica a Telegram
 async function sendTelegramNotification(orderData: any) {
@@ -78,7 +73,7 @@ export async function POST(req: Request) {
     // Fallback sull'indirizzo del cliente se i precedenti mancano
     const addressObj = shipping?.address || session.customer_details?.address;
 
-    // Oggetto completo per il campo JSONB di Supabase
+    // Oggetto completo per il campo JSONB shipping_address
     const fullShippingAddress = addressObj
       ? {
           name: shipping?.name || session.customer_details?.name || "Cliente",
@@ -107,39 +102,42 @@ export async function POST(req: Request) {
       console.error("Errore parsing cartItems:", e);
     }
 
-    // Salvataggio nel database
-    const { error } = await supabase.from("orders").insert([
-      {
-        stripe_session_id: session.id,
-        customer_email: customerEmail,
-        customer_name:
-          shipping?.name || session.customer_details?.name || "Cliente",
-        shipping_address: fullShippingAddress,
-        items: cartItems,
-        total_amount: amount,
-        currency: session.currency?.toUpperCase() || "EUR",
-        status: "PAID",
-      },
-    ]);
+    // Salvataggio nel database. Stripe può reinviare lo stesso evento:
+    // grazie al vincolo unique su stripe_session_id l'ordine si salva una volta sola.
+    let nuovo: boolean;
+    try {
+      const inseriti = await sql`
+        insert into orders ${sql({
+          stripe_session_id: session.id,
+          customer_email: customerEmail,
+          customer_name: shipping?.name || session.customer_details?.name || "Cliente",
+          shipping_address: fullShippingAddress ? sql.json(fullShippingAddress) : null,
+          items: sql.json(cartItems),
+          total_amount: amount,
+          currency: session.currency?.toUpperCase() || "EUR",
+          status: "PAID",
+        })}
+        on conflict (stripe_session_id) do nothing
+        returning id
+      `;
+      nuovo = inseriti.length > 0;
+    } catch (error) {
+      console.error("Errore salvataggio ordine:", (error as Error).message);
+      // Rispondiamo 500 così Stripe riproverà l'invio tra poco
+      return new NextResponse("Errore Database", { status: 500 });
+    }
 
-    if (!error) {
-      // Invio notifica solo se il salvataggio DB è riuscito
+    // Notifica solo al primo salvataggio, non sui reinvii di Stripe
+    if (nuovo) {
       await sendTelegramNotification({
-        name:
-          fullShippingAddress?.name ||
-          session.customer_details?.name ||
-          "Cliente",
+        name: fullShippingAddress?.name || session.customer_details?.name || "Cliente",
         amount: amount,
         email: customerEmail,
         address: telegramAddress,
         items: cartItems,
       });
-      return new NextResponse("Successo", { status: 200 });
-    } else {
-      console.error("Errore salvataggio Supabase:", error.message);
-      // Rispondiamo 500 così Stripe riproverà l'invio tra poco
-      return new NextResponse("Errore Database", { status: 500 });
     }
+    return new NextResponse("Successo", { status: 200 });
   }
 
   // 3. Risposta di default per eventi che non ci interessano (es. session.expired)

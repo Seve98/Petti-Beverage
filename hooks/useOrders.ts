@@ -1,22 +1,18 @@
 "use client";
 
-import { supabase } from "@/lib/supabase";
 import { useEffect, useState, useCallback } from "react";
+import { aggiornaStatoOrdine, listaOrdini } from "@/app/action/orders-action";
+
+// Senza il realtime di Supabase la lista si aggiorna ricaricandola a intervalli.
+const INTERVALLO_MS = 20_000;
 
 export function useOrders() {
   const [orders, setOrders] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
-  // 1. Usiamo useCallback per stabilizzare la funzione
-  // Questo evita che la funzione venga ricreata a ogni render
   const fetchOrders = useCallback(async () => {
     try {
-      const { data, error } = await supabase
-        .from("orders")
-        .select("*")
-        .order("created_at", { ascending: false });
-
-      if (!error) setOrders(data || []);
+      setOrders(await listaOrdini());
     } catch (err) {
       console.error("Errore fetch:", err);
     } finally {
@@ -25,42 +21,20 @@ export function useOrders() {
   }, []);
 
   const updateOrderStatus = async (id: string, newStatus: string) => {
-    const { error } = await supabase
-      .from("orders")
-      .update({ status: newStatus })
-      .eq("id", id);
-
+    const { error } = await aggiornaStatoOrdine(id, newStatus);
+    if (!error) {
+      setOrders((prev) => prev.map((o) => (o.id === id ? { ...o, status: newStatus } : o)));
+    }
     return { error };
   };
 
   useEffect(() => {
-    // 2. Chiamiamo la funzione. Essendo async e definita con useCallback,
-    // React gestisce meglio il ciclo di vita del rendering.
     fetchOrders();
-
-    const channel = supabase
-      .channel("realtime_orders")
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "orders" },
-        (payload) => {
-          if (payload.eventType === "INSERT") {
-            setOrders((prev) => [payload.new, ...prev]);
-            // Audio opzionale
-          }
-          if (payload.eventType === "UPDATE") {
-            setOrders((prev) =>
-              prev.map((o) => (o.id === payload.new.id ? payload.new : o)),
-            );
-          }
-        },
-      )
-      .subscribe();
-
-    return () => {
-      supabase.removeChannel(channel);
-    };
-  }, [fetchOrders]); // 3. Aggiungiamo fetchOrders alle dipendenze
+    const timer = setInterval(() => {
+      if (document.visibilityState === "visible") fetchOrders();
+    }, INTERVALLO_MS);
+    return () => clearInterval(timer);
+  }, [fetchOrders]);
 
   return { orders, loading, updateOrderStatus };
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useCallback } from "react";
-import { supabase } from "@/lib/supabase";
+import { catalogoAdmin } from "@/app/action/orders-action";
 import Image from "next/image";
 import AddProductModal from "@/components/admin/AddProductModal";
 
@@ -11,32 +11,23 @@ export default function AdminCatalogo() {
   const [loading, setLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
 
-  // 1. Fetch dei prodotti
-  const fetchProdotti = useCallback(async () => {
-    const { data, error } = await supabase
-      .from("prodotti")
-      .select("*")
-      .order("creato_il", { ascending: false });
-
-    if (!error) setProdotti(data || []);
-    setLoading(false);
-  }, []);
-
-  // 2. Fetch delle categorie
-  const fetchCategorie = useCallback(async () => {
-    const { data, error } = await supabase
-      .from("categorie")
-      .select("*")
-      .order("nome", { ascending: true });
-
-    if (!error) setCategorie(data || []);
+  // Prodotti e categorie letti lato server (Server Action protetta)
+  const fetchCatalogo = useCallback(async () => {
+    try {
+      const { prodotti, categorie } = await catalogoAdmin();
+      setProdotti(prodotti);
+      setCategorie(categorie);
+    } catch (err) {
+      console.error("Errore caricamento catalogo:", err);
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
   // Caricamento iniziale
   useEffect(() => {
-    fetchProdotti();
-    fetchCategorie();
-  }, [fetchProdotti, fetchCategorie]);
+    fetchCatalogo();
+  }, [fetchCatalogo]);
 
   return (
     <div className="min-h-screen mt-20 bg-black p-4 md:p-10">
@@ -149,7 +140,7 @@ export default function AdminCatalogo() {
         categorie={categorie}
         onClose={() => {
           setIsModalOpen(false);
-          fetchProdotti(); // Refresh automatico dopo l'aggiunta
+          fetchCatalogo(); // Refresh automatico dopo l'aggiunta
         }}
       />
     </div>

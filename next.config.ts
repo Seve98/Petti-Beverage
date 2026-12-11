@@ -1,19 +1,18 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
-
+  // Build autosufficiente in .next/standalone: sulla VPS gira con `node server.js`
+  output: "standalone",
   reactCompiler: true,
   images: {
+    // Le foto arrivano da /uploads (servite da Nginx sulla VPS)
     unoptimized: true,
-    remotePatterns: [
-      {
-        protocol: "https",
-        hostname: "ubnkntarcnwejkxnglmg.supabase.co",
-        port: "",
-        pathname: "/storage/v1/object/public/**",
-      },
-    ],
+  },
+  experimental: {
+    serverActions: {
+      // Upload foto bottiglie dall'admin (limite del form: 8 MB)
+      bodySizeLimit: "9mb",
+    },
   },
 };
 

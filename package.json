@@ -10,15 +10,16 @@
   },
   "dependencies": {
     "@stripe/stripe-js": "^8.8.0",
-    "@supabase/supabase-js": "^2.96.0",
     "daisyui": "^5.5.18",
     "date-fns": "^4.1.0",
     "framer-motion": "^12.34.2",
     "lucide-react": "^0.574.0",
     "next": "^16.2.1",
+    "postgres": "^4.3.0",
     "react": "19.2.3",
     "react-dom": "19.2.3",
     "react-toastify": "^11.0.5",
+    "server-only": "^0.0.1",
     "stripe": "^20.4.0"
   },
   "devDependencies": {
