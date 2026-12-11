@@ -20,8 +20,7 @@ export default function ProductCard({ prodotto }: { prodotto: Product }) {
 
   const getCleanImageUrl = (url: string | undefined) => {
     if (!url) return "/placeholder.png";
-    if (!url.includes("supabase.co")) return url;
-    return `${url}?width=400&height=600&resize=contain`; // Ridotto per performance mobile
+    return url;
   };
 
   const cleanImageUrl = getCleanImageUrl(prodotto.immagine_url ?? undefined);

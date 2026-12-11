@@ -1,5 +1,5 @@
 -- Vetrina offerte della home (lista cliente, novembre 2026).
--- Da eseguire una volta nel SQL Editor di Supabase.
+-- Già applicato. Per rieseguirlo sulla VPS: psql -h 127.0.0.1 -U petti -d petti -f offerte-natale-2026.sql
 
 alter table public.prodotti
   add column if not exists prezzo_offerta numeric(10,2),

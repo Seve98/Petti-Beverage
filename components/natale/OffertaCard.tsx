@@ -11,8 +11,7 @@ import stili from "./natale.module.css";
 
 function urlImmagine(url: string | null | undefined) {
   if (!url) return null;
-  if (!url.includes("supabase.co")) return url;
-  return `${url}?width=600&height=800&resize=contain`;
+  return url;
 }
 
 /** Ritardo stabile per prodotto, così i riflessi non passano su tutti i pulsanti insieme. */

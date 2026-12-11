@@ -1,5 +1,5 @@
 -- Schema Petti Beverage su PostgreSQL (VPS IONOS).
--- Ricavato dallo schema Supabase del 11/12/2026. Idempotente: si può rieseguire.
+-- Idempotente: si può rieseguire.
 
 create extension if not exists pgcrypto;
 
@@ -41,7 +41,7 @@ create table if not exists orders (
 
 create index if not exists orders_created_idx on orders (created_at desc);
 
--- Tabella presente su Supabase ma mai usata dal codice (0 righe): tenuta per compatibilità.
+-- Mai usata dal codice (0 righe): tenuta per compatibilità.
 create table if not exists dettagli_ordine (
   id               uuid primary key default gen_random_uuid(),
   ordine_id        uuid,

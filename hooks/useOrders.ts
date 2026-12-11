@@ -3,7 +3,7 @@
 import { useEffect, useState, useCallback } from "react";
 import { aggiornaStatoOrdine, listaOrdini } from "@/app/action/orders-action";
 
-// Senza il realtime di Supabase la lista si aggiorna ricaricandola a intervalli.
+// La lista si aggiorna ricaricandola a intervalli.
 const INTERVALLO_MS = 20_000;
 
 export function useOrders() {

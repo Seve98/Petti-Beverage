@@ -12,7 +12,7 @@ function crea() {
     idle_timeout: 30,
     connection: { TimeZone: "UTC" },
     types: {
-      // numeric -> number: prezzi e totali arrivano come numeri, come con Supabase
+      // numeric -> number: prezzi e totali arrivano come numeri, come prima
       numeric: {
         to: 1700,
         from: [1700],

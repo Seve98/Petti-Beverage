@@ -1,0 +1,38 @@
+name: Deploy VPS
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Un deploy alla volta; se ne arriva uno nuovo, quello in coda aspetta
+concurrency:
+  group: deploy-vps
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Chiave SSH
+        run: |
+          install -m 700 -d ~/.ssh
+          echo "${{ secrets.VPS_SSH_KEY }}" > ~/.ssh/deploy
+          chmod 600 ~/.ssh/deploy
+          echo "${{ secrets.VPS_KNOWN_HOSTS }}" > ~/.ssh/known_hosts
+
+      # Sulla VPS la chiave può eseguire solo /usr/local/bin/petti-deploy:
+      # riceve i sorgenti, compila, e sostituisce l'app solo se la build riesce.
+      - name: Build e pubblicazione sulla VPS
+        run: git archive --format=tar.gz HEAD | ssh -i ~/.ssh/deploy root@${{ secrets.VPS_HOST }}
+
+      - name: Controllo sito
+        run: |
+          for i in $(seq 1 10); do
+            curl -sf -o /dev/null https://www.pettibeverage.com/ && echo "Sito online" && exit 0
+            sleep 3
+          done
+          echo "Il sito non risponde" && exit 1
