@@ -30,7 +30,8 @@ ssh "$VPS" "mkdir -p /root/migrazione"
 scp -q db/schema.sql "$OUT/prodotti.json" "$OUT/orders.json" "$VPS:/root/migrazione/"
 
 echo "3/4 Copio le foto in /var/www/petti/uploads"
-rsync -a "$BACKUP/storage/" "$VPS:/var/www/petti/uploads/"
+rsync -a --no-owner --no-group "$BACKUP/storage/" "$VPS:/var/www/petti/uploads/"
+ssh "$VPS" "chown -R petti:petti /var/www/petti/uploads && restorecon -R /var/www/petti"
 
 echo "4/4 Importo nel database"
 ssh "$VPS" 'bash -s' <<'REMOTE'
